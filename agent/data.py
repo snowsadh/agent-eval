@@ -1,5 +1,5 @@
 # user123 to user132
-# EDIT THE DATES BEFORE TESTING
+
 users_data = {
     "user123": {
         "book": {
