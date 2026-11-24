@@ -50,4 +50,5 @@ def run_conversation():
 
     print("Job is done boss.")
 
-run_conversation()
+if __name__ == "__main__":
+    run_conversation()

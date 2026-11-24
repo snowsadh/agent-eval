@@ -103,4 +103,5 @@ users_data = {
     }
 }
 
-#print(users_data["user123"])
+if __name__ == "__main__":
+    print(users_data["user123"])

@@ -7,4 +7,5 @@ model = init_chat_model(
     reasoning={"effort": "low"}
 )
 
-#print(model.invoke("tell me about urself and impress me in 2 sentences").text)
+if __name__ == "__main__":
+    print(model.invoke("tell me about urself and impress me in 2 sentences").text)

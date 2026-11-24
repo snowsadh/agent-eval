@@ -52,7 +52,8 @@ def get_current_date() -> str:
     logger.info("using the get_current_date tool to grab the date")
     return date.today().isoformat()
 
-#print(get_current_date.invoke({}))
-#print(get_user_purchase_history.invoke("user123"))
-#print(raise_refund_ticket.invoke({"user": "user132", "refund_amount": 67.67}))
-#print(calculate_refund_amount.invoke({"user": "user126", "items": [{"name":"pen"}, {"name": "backpack"}]}))
+if __name__ == "__main__":
+    print(get_current_date.invoke({}))
+    print(get_user_purchase_history.invoke("user123"))
+    print(raise_refund_ticket.invoke({"user": "user132", "refund_amount": 67.67}))
+    print(calculate_refund_amount.invoke({"user": "user126", "items": [{"name":"pen"}, {"name": "backpack"}]}))
