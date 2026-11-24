@@ -28,6 +28,26 @@ agent = create_agent(
 
 
 def run_conversation():
-    config = {
-        "configurable": {}
-    }
+    config = {"configurable": {"thread_id": str(uuid4())}}  # Langgraph format
+
+    greeting = "hey gimma refund or imma sue yall!"
+    print("you: ", greeting)
+    message = HumanMessage(content=greeting)
+    talk_more = True
+
+    while talk_more:
+        response = agent.invoke(
+            {"messages": [message]},
+            config=config
+        )
+        structured_response = response["structured_response"]
+        print(structured_response.response)
+        talk_more = structured_response.talk_more
+
+        if talk_more:
+            user_input = input("reply: ")
+            message = HumanMessage(content=user_input)
+
+    print("Job is done boss.")
+
+run_conversation()
