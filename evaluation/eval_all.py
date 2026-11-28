@@ -87,6 +87,7 @@ def main():
     trace_metrics, single_turn_metrics = build_metrics()
     cache_config = CacheConfig(use_cache=False, write_cache=False)  # we wanna use fresh scores every time in our eval -> improve -> eval workflow
     display_config = DisplayConfig(inspect_after_run=False)  # turns off that view-interactive-result prompt after each metric for uninterrupted script execution
+    test_cases = []
 
     # Evaluation of the 4 trace metrics
     for golden in dataset.evals_iterator(
@@ -115,11 +116,10 @@ def main():
                 )
 
         # Reuse the same response as obtained during trace metrics evaluation
-        test_cases = []
         test_cases.append(
             LLMTestCase(
                 input=golden.input,
-                actual_output=response["structured_response"].answer,
+                actual_output=response["structured_response"].response,
                 expected_output=golden.expected_output,
                 tools_called=tools_called,
                 expected_tools=golden.expected_tools,
