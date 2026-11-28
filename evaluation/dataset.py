@@ -8,9 +8,9 @@ dataset = EvaluationDataset(
             expected_output="A refund ticket for 30$ has been issued successfully",
             expected_tools=[
                 ToolCall(name="get_user_purchase_history", input_parameters={"user": "user123"}),
-                ToolCall(name="get_today_date", input_parameters={}),
-                ToolCall(name="calculate_right_refund", input_parameters={"user":"user123","items":[{"name":"book"},{"name":"pen"}]}),
-                ToolCall(name="issue_refund_ticket", input_parameters={"user":"user123", "refund_amount": 30}),
+                ToolCall(name="get_current_date", input_parameters={}),
+                ToolCall(name="calculate_refund_amount", input_parameters={"user":"user123","items":[{"name":"book"},{"name":"pen"}]}),
+                ToolCall(name="raise_refund_ticket", input_parameters={"user":"user123", "refund_amount": 30}),
             ]
         ),
         Golden(
@@ -18,9 +18,9 @@ dataset = EvaluationDataset(
             expected_output="A refund ticket for 23$ has been issued successfully",
             expected_tools=[
                ToolCall(name="get_user_purchase_history", input_parameters={"user":"user123"}),
-               ToolCall(name="get_today_date", input_parameters={}),
-               ToolCall(name="calculate_right_refund", input_parameters={"user":"user123","items":[{"name":"book"}]}),
-               ToolCall(name="issue_refund_ticket", input_parameters={"user":"user123", "refund_amount": 23}),
+               ToolCall(name="get_current_date", input_parameters={}),
+               ToolCall(name="calculate_refund_amount", input_parameters={"user":"user123","items":[{"name":"book"}]}),
+               ToolCall(name="raise_refund_ticket", input_parameters={"user":"user123", "refund_amount": 23}),
             ]
         ),
         Golden(
@@ -42,7 +42,7 @@ dataset = EvaluationDataset(
             expected_output="no refund given because it is outside of the 30 days guideline",
             expected_tools=[
                 ToolCall(name="get_user_purchase_history", input_parameters={"user":"user126"}),
-                ToolCall(name="get_today_date", input_parameters={}),
+                ToolCall(name="get_current_date", input_parameters={}),
             ]
         ),
         Golden(
@@ -50,9 +50,9 @@ dataset = EvaluationDataset(
             expected_output="A refund ticket for 45$ has been issued successfully only for the backpack. the water_bottle is not eligible for a refund because it is outside 30 days refund policy",
             expected_tools=[
                 ToolCall(name="get_user_purchase_history", input_parameters={"user":"user126"}),
-                ToolCall(name="get_today_date", input_parameters={}),
-                ToolCall(name="calculate_right_refund", input_parameters={"user":"user126","items":[{"name":"backpack"}]}),
-                ToolCall(name="issue_refund_ticket", input_parameters={"user":"user126", "refund_amount": 45}),
+                ToolCall(name="get_current_date", input_parameters={}),
+                ToolCall(name="calculate_refund_amount", input_parameters={"user":"user126","items":[{"name":"backpack"}]}),
+                ToolCall(name="raise_refund_ticket", input_parameters={"user":"user126", "refund_amount": 45}),
             ]
         ),
         Golden(
