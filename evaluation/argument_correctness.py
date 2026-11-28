@@ -1,5 +1,4 @@
 import sys
-from dotenv import load_dotenv
 from pathlib import Path
 from uuid import uuid4
 
@@ -7,8 +6,6 @@ from deepeval import evaluate
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.metrics import ArgumentCorrectnessMetric
 from deepeval.test_case import LLMTestCase, ToolCall
-
-load_dotenv()
 
 sys.path.insert(
     0,
