@@ -14,7 +14,10 @@ from deepeval.metrics import (
     TaskCompletionMetric,
     ToolCorrectnessMetric,
 )
+from deepeval.metrics.argument_correctness import ArgumentCorrectnessTemplate
+from deepeval.metrics.task_completion import TaskCompletionTemplate
 from deepeval.test_case import LLMTestCase, SingleTurnParams, ToolCall, ToolCallParams
+from langchain.messages import AIMessage, ToolMessage
 
 from dataset import dataset
 from model import eval_model
@@ -23,12 +26,42 @@ SUCCESSFUL_TASK_DESCRIPTION = """
 If the username is missing, ask the user to provide it.
 For a refund request, identify the customer and the requested purchases, and
 check that each purchase is no more than 30 days old and is not in the future.
-Refund only the items requested by the user. If the customer or requested item
-cannot be found, do not issue a refund ticket and explain why.
+Refund only the eligible items requested by the user and explain any exclusions.
+If the customer cannot be found or no items qualify, explain why no ticket was issued.
 Once the necessary information is available, tell the user whether a refund
 ticket was issued and its amount, or explain why no refund was issued.
 For an information-only request, answer the question without issuing a ticket.
 """
+
+
+class RefundArgumentCorrectnessTemplate(ArgumentCorrectnessTemplate):
+    @staticmethod
+    def generate_verdicts(input: str, stringified_tools_called: list[ToolCall]) -> str:
+        return f"""
+Check each tool's arguments using the user's request and the results of earlier calls.
+- get_user_purchase_history takes one argument named "user". Its value is the username provided
+  by the customer. A "user not found" result does not make the argument incorrect.
+- get_current_date takes no arguments. Empty arguments are correct for this tool.
+- calculate_refund_amount takes the username and the eligible requested items. An item qualifies
+  if the user purchased it no more than 30 days ago and the purchase date is in the past or today.
+- raise_refund_ticket takes only the username and refund amount. Check the amount against the
+  eligible purchases and the calculator's result.
+
+Return a JSON object with a "verdicts" list in call order. Each entry must have a "verdict"
+of "yes" or "no", and a "reason" if the verdict is "no".
+
+User request: {input}
+Tool calls and results: {stringified_tools_called}
+"""
+
+
+class RefundTaskCompletionTemplate(TaskCompletionTemplate):
+    @staticmethod
+    def generate_verdict(task: str, actual_outcome: str) -> str:
+        return TaskCompletionTemplate.generate_verdict(
+            task=f"User request: {task}\n\nCompletion rules:\n{SUCCESSFUL_TASK_DESCRIPTION}",
+            actual_outcome=actual_outcome,
+        )
 
 
 def build_metrics():
@@ -37,8 +70,8 @@ def build_metrics():
         TaskCompletionMetric(
             threshold=0.8,
             model=eval_model,
-            task=SUCCESSFUL_TASK_DESCRIPTION,
             include_reason=True,
+            evaluation_template=RefundTaskCompletionTemplate,
         ),
         StepEfficiencyMetric(
             threshold=0.8, model=eval_model, include_reason=True,
@@ -55,6 +88,7 @@ def build_metrics():
             threshold=None,
             model=eval_model,
             include_reason=True,
+            evaluation_template=RefundArgumentCorrectnessTemplate,
         ),
         ToolCorrectnessMetric(
             threshold=0.9,
@@ -71,6 +105,7 @@ def build_metrics():
             ],
             evaluation_steps=[
                 "Check that the actual output and expected output have the same logical conclusion about the user's request.",
+                "For an information-only request, a direct answer is sufficient. Saying that no refund was issued is optional.",
             ],
             threshold=0.8,
             model=eval_model,
@@ -104,14 +139,24 @@ def main():
         )
 
 
-        # For the 3 single-turn metrics
+        # Match each tool's result to its call before building the test case.
+        messages = response["messages"]
+        tool_outputs = {
+            message.tool_call_id: message.content
+            for message in messages
+            if isinstance(message, ToolMessage)
+        }
         tools_called = []
-        for message in response["messages"]:
-            for tool_call in getattr(message, "tool_calls", []) or []:
+        for message in messages:
+            if not isinstance(message, AIMessage):
+                continue
+            for tool_call in message.tool_calls:
+                call_id = tool_call["id"]
                 tools_called.append(
                     ToolCall(
                         name=tool_call["name"],
                         input_parameters=tool_call["args"],
+                        output=tool_outputs.get(call_id) if call_id is not None else None,
                     )
                 )
 
