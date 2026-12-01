@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from uuid import uuid4
 
+from deepeval.evaluate import CacheConfig, DisplayConfig
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.metrics import PlanAdherenceMetric
 
@@ -20,7 +21,11 @@ metrics = [PlanAdherenceMetric(
     include_reason=True
 )]
 
-for golden in dataset.evals_iterator(metrics=metrics):
+for golden in dataset.evals_iterator(
+    metrics=metrics,
+    cache_config=CacheConfig(use_cache=False, write_cache=False),
+    display_config=DisplayConfig(inspect_after_run=False),
+):
     response = agent.invoke(
         {"messages": [{"role": "user", "content": golden.input}]},
         config={

@@ -3,9 +3,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from deepeval import evaluate
+from deepeval.evaluate import CacheConfig, DisplayConfig
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.metrics import ToolCorrectnessMetric
-from deepeval.test_case import LLMTestCase, ToolCall
+from deepeval.test_case import LLMTestCase, ToolCall, ToolCallParams
+from langchain.messages import AIMessage
 
 sys.path.insert(
     0,
@@ -16,6 +18,7 @@ from agent import agent
 from dataset import dataset
 from model import eval_model
 
+test_cases = []
 for golden in dataset.goldens:
     response = agent.invoke(
         {"messages": [{"role": "user", "content": golden.input}]},
@@ -27,28 +30,35 @@ for golden in dataset.goldens:
 
     actual_output = response["structured_response"].response
     tools_called = []
-    test_cases = []
-
     for message in response["messages"]:
-        for tool_call in getattr(message, "tool_calls", []) or []:
-            tools_called.append(ToolCall(
+        if not isinstance(message, AIMessage):
+            continue
+        for tool_call in message.tool_calls:
+            tools_called.append(
+                ToolCall(
                     name=tool_call["name"],
-                    input_parameters=tool_call["args"]
-            ))
+                    input_parameters=tool_call["args"],
+                )
+            )
 
     test_case = LLMTestCase(
         input=golden.input,
         actual_output=actual_output,
         tools_called=tools_called,
-        expected_tools=golden.expected_tools
+        expected_tools=golden.expected_tools,
     )
-
-    dataset.add_test_case(test_case)
+    test_cases.append(test_case)
 
 metrics = [ToolCorrectnessMetric(
     model=eval_model,
-    threshold=0.8,
-    include_reason=True
+    threshold=0.9,
+    include_reason=True,
+    evaluation_params=[ToolCallParams.INPUT_PARAMETERS],
 )]
 
-evaluate(test_cases=dataset.test_cases, metrics=metrics)
+evaluate(
+    test_cases=test_cases,
+    metrics=metrics,
+    cache_config=CacheConfig(use_cache=False, write_cache=False),
+    display_config=DisplayConfig(inspect_after_run=False),
+)
