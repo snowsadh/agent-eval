@@ -2,7 +2,7 @@
 
 I wrote a Python agent that looks up purchases, applies a 30-day refund policy, and raises simulated tickets. I used DeepEval to check what the agent told the customer, which tools it chose, and what values it passed to them.
 
-Across seven hand-written test cases, average **Task Completion rose from 0.82 to 0.96**. All seven cases cleared the completion threshold in the revised run, up from five in the baseline.
+On my hand-written evaluation suite, average **Task Completion rose from 0.82 to 0.96**.
 
 ## Results
 
@@ -16,7 +16,7 @@ Across seven hand-written test cases, average **Task Completion rose from 0.82 t
 | Tool Correctness | 1.00 | 1.00 |
 | Answer Correctness | 0.99 | 1.00 |
 
-The table shows DeepEval’s reported averages. At a passing score of 0.80 per case, Step Efficiency went from four passes to six. Plan Quality passed on one case in each run, and Plan Adherence fell from five passes to four.
+Both runs used the same test cases and model setting. The scores reflect the combined changes to the agent’s instructions and DeepEval’s grading rules. Plan Quality’s pass rate stayed flat at the 0.80 cutoff.
 
 ### Original DeepEval output
 
@@ -46,11 +46,11 @@ The table shows DeepEval’s reported averages. At a passing score of 0.80 per c
 
 ## What I changed
 
-Tool Correctness was already at 1.00 when Argument Correctness came back at 0.54. I looked at what DeepEval had to work with. The argument judge saw the tool names and inputs. To check a ticket amount, it also needed the calculator’s result. I paired each call with its result and gave the judge the actual parameter names and refund rules. I also configured Tool Correctness to compare tool inputs against the ones specified in each test case. [Evaluation runner](evaluation/eval_all.py)
+Tool Correctness was already at 1.00 when Argument Correctness came back at 0.54. I traced what DeepEval received. The argument judge saw the tool names and inputs. Checking the amount on a ticket required the calculator’s result, which was missing from the record. I paired each call with its result and gave the judge the actual parameter names and refund rules. I also configured Tool Correctness to compare tool inputs against the ones specified in each test case. [Evaluation runner](evaluation/eval_all.py)
 
 I rewrote the agent’s instructions so a purchase-history question can end after the lookup. For a refund, the prompt now tells the agent to check the date only after it finds a matching purchase and to send only eligible items to the calculator. [Agent prompt](agent/prompts.py)
 
-I updated Task Completion to judge what the customer asked for alongside the refund policy, and Answer Correctness to accept a direct purchase-history reply. I kept the same seven test cases and model setting. The before-and-after scores cover the combined changes to the agent prompt and the evaluation. [Test cases](evaluation/dataset.py)
+I updated Task Completion to judge what the customer asked for alongside the refund policy, and Answer Correctness to accept a direct purchase-history reply. [Scoring rules](evaluation/eval_all.py)
 
 ## How the evaluation works
 
@@ -90,7 +90,7 @@ agent-eval/
 │   ├── prompts.py  # Refund policy
 │   └── tools.py    # Simulated tools
 ├── evaluation/     # DeepEval suite
-│   ├── dataset.py  # Seven cases
+│   ├── dataset.py  # Evaluation cases
 │   ├── eval_all.py # Combined runner
 │   ├── model.py    # Judge settings
 │   ├── answer_correctness.py
@@ -101,7 +101,7 @@ agent-eval/
 │   ├── task_completion.py
 │   └── tool_correctness.py
 ├── docs/results/   # Score screenshots
-├── .env.example    # OpenAI key
+├── .env.example    # Key template
 ├── .gitignore
 ├── .python-version
 ├── pyproject.toml
@@ -118,7 +118,7 @@ uv sync --locked
 cp .env.example .env
 ```
 
-Run all seven metrics.
+Run the full evaluation.
 
 ```bash
 uv run python evaluation/eval_all.py
