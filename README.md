@@ -18,22 +18,31 @@ Across seven hand-written test cases, average **Task Completion rose from 0.82 t
 
 The table shows DeepEval’s reported averages. At a passing score of 0.80 per case, Step Efficiency went from four passes to six. Plan Quality passed on one case in each run, and Plan Adherence fell from five passes to four.
 
-<details>
-<summary>Original DeepEval output</summary>
+### Original DeepEval output
 
-**Baseline**
+<p align="center"><strong>Baseline</strong></p>
 
-[![Baseline scores for task completion, step efficiency, plan quality, and plan adherence](docs/results/baseline-trace.png)](docs/results/baseline-trace.png)
+<p align="center">
+  <a href="docs/results/baseline-trace.png">
+    <img src="docs/results/baseline-trace.png" width="600" alt="Baseline scores for task completion, step efficiency, plan quality, and plan adherence">
+  </a>
+  <br>
+  <a href="docs/results/baseline-tool-and-answer.png">
+    <img src="docs/results/baseline-tool-and-answer.png" width="600" alt="Baseline scores for argument, tool, and answer correctness">
+  </a>
+</p>
 
-[![Baseline scores for argument, tool, and answer correctness](docs/results/baseline-tool-and-answer.png)](docs/results/baseline-tool-and-answer.png)
+<p align="center"><strong>Revised</strong></p>
 
-**Revised**
-
-[![Revised scores for task completion, step efficiency, plan quality, and plan adherence](docs/results/revised-trace.png)](docs/results/revised-trace.png)
-
-[![Revised scores for argument, tool, and answer correctness](docs/results/revised-tool-and-answer.png)](docs/results/revised-tool-and-answer.png)
-
-</details>
+<p align="center">
+  <a href="docs/results/revised-trace.png">
+    <img src="docs/results/revised-trace.png" width="600" alt="Revised scores for task completion, step efficiency, plan quality, and plan adherence">
+  </a>
+  <br>
+  <a href="docs/results/revised-tool-and-answer.png">
+    <img src="docs/results/revised-tool-and-answer.png" width="600" alt="Revised scores for argument, tool, and answer correctness">
+  </a>
+</p>
 
 ## What I changed
 
