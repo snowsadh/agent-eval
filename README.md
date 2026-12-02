@@ -1,8 +1,8 @@
 # Evaluating a refund agent
 
-I wrote a Python agent that looks up purchases, applies a 30-day refund policy, and raises simulated tickets. I used DeepEval to check what the agent told the customer, which tools it chose, and what values it passed to them.
+I built a Python agent that checks purchases against a 30-day refund policy and opens simulated tickets. I used DeepEval to inspect how the agent reached each decision, then changed when it calls tools and what the evaluator sees when it grades them.
 
-On my hand-written evaluation suite, average **Task Completion rose from 0.82 to 0.96**.
+The average **Task Completion score rose from 0.82 to 0.96** on the test cases I wrote.
 
 ## Results
 
@@ -16,9 +16,45 @@ On my hand-written evaluation suite, average **Task Completion rose from 0.82 to
 | Tool Correctness | 1.00 | 1.00 |
 | Answer Correctness | 0.99 | 1.00 |
 
-Both runs used the same test cases and model setting. The scores reflect the combined changes to the agent’s instructions and DeepEval’s grading rules. Plan Quality’s pass rate stayed flat at the 0.80 cutoff.
+I ran both versions on the same test cases with the same model settings. The scores reflect changes to both the agent’s instructions and the grading rules.
 
-### Original DeepEval output
+## What I changed
+
+DeepEval gave the first run **1.00 for Tool Correctness** and **0.54 for Argument Correctness**. I checked what the judge was getting. It could see the amount sent to the ticket tool and needed the calculator’s result to verify it. I matched calls to their results using the identifier they share. Then I rewrote the grading prompt to check the refund rules and the inputs each tool expects. [Argument evaluation](evaluation/argument_correctness.py)
+
+I made the stopping points explicit in the agent’s prompt. If a customer asks what they bought, one lookup is enough. For a refund, the agent checks the date after finding a matching purchase, sends only eligible items to the calculator, and uses the returned amount on the ticket. [Agent prompt](agent/prompts.py)
+
+I gave the Task Completion judge the customer’s request alongside the refund policy. I also updated Answer Correctness so a purchase list counts as a complete reply when that’s what the customer asked for. [Scoring rules](evaluation/eval_all.py)
+
+## How the evaluation works
+
+I wrote cases for full and partial refunds, purchases outside the refund window, unknown usernames, and purchase-history questions. Each case specifies the expected outcome, the tools to call, and the inputs those tools should receive. [Test cases](evaluation/dataset.py)
+
+Each case starts a fresh conversation with the LangChain agent. DeepEval records the agent’s steps and tool calls in a **trace** to score planning, efficiency, and task completion. The checks for tool choice, inputs, and answer correctness use the calls and reply from that same conversation. [Evaluation runner](evaluation/eval_all.py)
+
+The agent and the judge both use OpenAI’s `gpt-6-luna`. DeepEval scores each run from scratch. I set the date tool to return November 28, 2026 every time so the refund window stays the same across runs. [Refund tools](agent/tools.py)
+
+### A $45 partial refund
+
+In one recorded run, the customer asked for a refund on a backpack and a water bottle. The agent found both in the purchase history. Only the backpack qualified, so it sent just that item to the calculator and used the returned $45 total to open a simulated ticket.
+
+```text
+get_user_purchase_history(
+    user="user126",
+)
+get_current_date()
+calculate_refund_amount(
+    user="user126",
+    items=[{"name": "backpack"}],
+)
+raise_refund_ticket(
+    user="user126", refund_amount=45,
+)
+```
+
+> Your refund ticket covers the backpack for $45. The water_bottle was purchased on July 25, 2026, more than 30 days ago, so it isn’t eligible for a refund.
+
+## Original DeepEval output
 
 <p align="center"><strong>Baseline</strong></p>
 
@@ -44,40 +80,6 @@ Both runs used the same test cases and model setting. The scores reflect the com
   </a>
 </p>
 
-## What I changed
-
-Tool Correctness was already at 1.00 when Argument Correctness came back at 0.54. I traced what DeepEval received. The argument judge saw the tool names and inputs. Checking the amount on a ticket required the calculator’s result, which was missing from the record. I paired each call with its result and gave the judge the actual parameter names and refund rules. I also configured Tool Correctness to compare tool inputs against the ones specified in each test case. [Evaluation runner](evaluation/eval_all.py)
-
-I rewrote the agent’s instructions so a purchase-history question can end after the lookup. For a refund, the prompt now tells the agent to check the date only after it finds a matching purchase and to send only eligible items to the calculator. [Agent prompt](agent/prompts.py)
-
-I updated Task Completion to judge what the customer asked for alongside the refund policy, and Answer Correctness to accept a direct purchase-history reply. [Scoring rules](evaluation/eval_all.py)
-
-## How the evaluation works
-
-The runner gives each request one fresh conversation with the LangChain agent. DeepEval scores completion, efficiency, and planning from the **trace**, a record of the agent’s steps and tool calls. The runner reuses the same calls and final reply for the three correctness checks. [Evaluation runner](evaluation/eval_all.py)
-
-The agent and the DeepEval judge both use OpenAI’s `gpt-6-luna`. The runner asks for fresh scores each time, and the simulated clock stays fixed at November 28, 2026 so purchase eligibility stays consistent. [Refund tools](agent/tools.py)
-
-### A $45 partial refund
-
-One test asks for a refund on a backpack and a water bottle. In a recorded run, the agent found both purchases and checked their dates. It sent only the backpack to the calculator and used the returned amount to raise a simulated $45 ticket.
-
-```text
-get_user_purchase_history(
-    user="user126",
-)
-get_current_date()
-calculate_refund_amount(
-    user="user126",
-    items=[{"name": "backpack"}],
-)
-raise_refund_ticket(
-    user="user126", refund_amount=45,
-)
-```
-
-> Your refund ticket covers the backpack for $45. The water_bottle was purchased on July 25, 2026, more than 30 days ago, so it isn’t eligible for a refund.
-
 ## Project structure
 
 ```text
@@ -90,7 +92,7 @@ agent-eval/
 │   ├── prompts.py  # Refund policy
 │   └── tools.py    # Simulated tools
 ├── evaluation/     # DeepEval suite
-│   ├── dataset.py  # Evaluation cases
+│   ├── dataset.py  # Test cases
 │   ├── eval_all.py # Combined runner
 │   ├── model.py    # Judge settings
 │   ├── answer_correctness.py
@@ -111,20 +113,20 @@ agent-eval/
 
 ## Run locally
 
-From a fresh checkout, use `uv`, the Python project runner, to install the locked dependencies and copy the environment template. Add an OpenAI key with access to `gpt-6-luna` as `OPENAI_API_KEY` in `.env`.
+From the project root, install the Python dependencies with `uv` and copy the `.env` template.
 
 ```bash
 uv sync --locked
 cp .env.example .env
 ```
 
-Run the full evaluation.
+Set `OPENAI_API_KEY` in `.env` to an OpenAI key with access to `gpt-6-luna`. Then run the evaluation.
 
 ```bash
 uv run python evaluation/eval_all.py
 ```
 
-Try the interactive agent.
+To chat with the agent in your terminal, run the demo.
 
 ```bash
 uv run python agent/agent.py
